@@ -1,3 +1,4 @@
+
 name: Afrimart Frontend CI
 
 on:
@@ -40,6 +41,11 @@ jobs:
           cache: pnpm
           cache-dependency-path: frontend/pnpm-lock.yaml
 
+      - name: Verify Node and pnpm versions
+        run: |
+          node -v
+          pnpm -v
+
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
@@ -71,10 +77,14 @@ jobs:
           cache: pnpm
           cache-dependency-path: frontend/pnpm-lock.yaml
 
+      - name: Verify Node and pnpm versions
+        run: |
+          node -v
+          pnpm -v
+
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
-      - name: Clean Nuxt build output
-        run: pnpm exec nuxt cleanup
 
       - name: Build Nuxt application
         run: pnpm build
+
