@@ -73,6 +73,8 @@ jobs:
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
+      - name: Clean Nuxt build output
+        run: pnpm exec nuxt cleanup
 
       - name: Build Nuxt application
         run: pnpm build
