@@ -1,0 +1,19 @@
+# Dependencies
+node_modules/
+
+# Environment files
+.env
+.env.*
+!.env.example
+
+# Nuxt / build output
+.nuxt/
+.output/
+dist/
+
+# Playwright
+playwright-report/
+test-results/
+
+# Logs
+*.log
