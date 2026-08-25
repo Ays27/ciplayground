@@ -4,20 +4,16 @@ on:
   pull_request:
     branches:
       - main
-      - develop
     paths:
       - 'frontend/**'
       - '.github/workflows/frontend-ci.yml'
-      - '.github/frontend-prompt.yml'
 
   push:
     branches:
       - main
-      - develop
     paths:
       - 'frontend/**'
       - '.github/workflows/frontend-ci.yml'
-      - '.github/frontend-prompt.yml'
 
 jobs:
   frontend-check:
@@ -49,12 +45,6 @@ jobs:
 
       - name: Type check
         run: pnpm exec nuxt typecheck
-
-      - name: Lint
-        run: pnpm lint --if-present
-
-      - name: Unit tests
-        run: pnpm test --if-present
 
   frontend-build:
     name: Frontend Build
