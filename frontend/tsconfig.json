@@ -1,6 +1,7 @@
 {
   // https://nuxt.com/docs/guide/concepts/typescript
-    "compilerOptions": {
+  "compilerOptions": {
+    "strict": true,
     "types": ["node"]
   },
   "files": [],
