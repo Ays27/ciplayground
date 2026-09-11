@@ -1,4 +1,4 @@
-import type { Product, ProductCategory, CreateProductDTO, UpdateProductDTO } from '~/types/product'
+import type { Product, ProductCategory, ProductSubCategory, CreateProductDTO, UpdateProductDTO, ProductMedia } from '~/types/product'
 import type { Shop, CreateShopDTO, UpdateShopDTO, PaymentMethod } from '~/types/shop'
 import { useMockDataStore } from '~/repositories/mock/MockDataStore'
 import { useRepositories } from '~/composables/useRepositories'
@@ -26,24 +26,40 @@ export const useSellerShop = () => {
     name: string
     description: string
     category: ProductCategory
+    subCategory?: ProductSubCategory
     price: number
     stock: number
     image: string
+    media?: ProductMedia[]
   }) => {
     if (!shop.value) return null
+
+    // Derive image from primary media for backward compat
+    const primaryMedia = product.media?.find(m => m.isPrimary)
+    const image = primaryMedia?.url || product.image
+
     const dto: CreateProductDTO = {
       name: product.name,
       description: product.description,
       category: product.category,
+      subCategory: product.subCategory,
       price: product.price,
       stock: product.stock,
-      image: product.image,
-      status: 'Active'
+      image,
+      status: 'Active',
+      media: product.media
     }
     return productRepo.createProduct(shop.value.name, dto)
   }
 
   const updateSellerProduct = (id: number, updates: UpdateProductDTO) => {
+    // Derive image from primary media if media is being updated
+    if (updates.media?.length) {
+      const primaryMedia = updates.media.find(m => m.isPrimary)
+      if (primaryMedia) {
+        updates.image = primaryMedia.url
+      }
+    }
     return productRepo.updateProduct(id, updates)
   }
 
@@ -88,3 +104,4 @@ export const useSellerShop = () => {
     addPaymentMethod
   }
 }
+

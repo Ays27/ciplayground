@@ -195,4 +195,100 @@ describe('Repository Layer Unit Tests', () => {
     expect(isLoggedIn.value).toBe(false)
     expect(apiAuthRepo.getMemoryToken()).toBeNull()
   })
+
+  it('MockAuthRepository: should handle getProfile, updateUsername, and updatePassword', async () => {
+    const mockRepo = new MockAuthRepository()
+    await mockRepo.login({ email: 'seller@afrimart.com', password: 'password123' })
+
+    const profile = await mockRepo.getProfile()
+    expect(profile.email).toBe('seller@afrimart.com')
+
+    const updatedUser = await mockRepo.updateUsername('artisan_pro')
+    expect(updatedUser.username).toBe('artisan_pro')
+
+    await expect(mockRepo.updateUsername('  ')).rejects.toThrow('username is required')
+    await expect(mockRepo.updateUsername('ab')).rejects.toThrow('username must be at least 3 characters long')
+
+    await expect(mockRepo.updatePassword('short')).rejects.toThrow('password must be at least 8 characters long')
+    await expect(mockRepo.updatePassword('validPassword123')).resolves.toBeUndefined()
+  })
+
+  it('ApiAuthRepository: should handle getProfile, updateUsername, and updatePassword with Bearer token', async () => {
+    const apiAuthRepo = new ApiAuthRepository()
+    const fetchMock = vi.fn()
+    vi.stubGlobal('$fetch', fetchMock)
+    vi.stubGlobal('useRuntimeConfig', () => ({ public: { apiBase: 'http://localhost:8080' } }))
+
+    // First login
+    fetchMock.mockResolvedValueOnce({
+      id: 201,
+      email: 'test@afrimart.com',
+      token: 'jwt-access-token-999',
+      refresh_token: 'refresh-token-888'
+    })
+    // getProfile mock
+    fetchMock.mockResolvedValueOnce({
+      email: 'test@afrimart.com',
+      username: 'test_trader'
+    })
+
+    await apiAuthRepo.login({ email: 'test@afrimart.com', password: 'password123' })
+    expect(apiAuthRepo.getMemoryToken()).toBe('jwt-access-token-999')
+    expect(apiAuthRepo.getRefreshToken()).toBe('refresh-token-888')
+
+    // Test getProfile
+    fetchMock.mockResolvedValueOnce({ email: 'test@afrimart.com', username: 'test_trader' })
+    const profile = await apiAuthRepo.getProfile()
+    expect(profile.username).toBe('test_trader')
+    expect(fetchMock).toHaveBeenCalledWith('http://localhost:8080/api/user/profile', {
+      method: 'GET',
+      headers: { Authorization: 'Bearer jwt-access-token-999' }
+    })
+
+    // Test updateUsername
+    fetchMock.mockResolvedValueOnce({ id: 201, email: 'test@afrimart.com' })
+    const updated = await apiAuthRepo.updateUsername('new_brand_name')
+    expect(updated.username).toBe('new_brand_name')
+    expect(fetchMock).toHaveBeenCalledWith('http://localhost:8080/api/auth/username', {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: 'Bearer jwt-access-token-999'
+      },
+      body: { username: 'new_brand_name' }
+    })
+
+    // Test updatePassword
+    fetchMock.mockResolvedValueOnce({ id: 201, email: 'test@afrimart.com' })
+    await apiAuthRepo.updatePassword('brandNewPassword123')
+    expect(fetchMock).toHaveBeenCalledWith('http://localhost:8080/api/auth/password', {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: 'Bearer jwt-access-token-999'
+      },
+      body: { password: 'brandNewPassword123' }
+    })
+
+    // Test logout with refresh token Bearer header
+    fetchMock.mockResolvedValueOnce({})
+    await apiAuthRepo.logout()
+    expect(fetchMock).toHaveBeenCalledWith('http://localhost:8080/api/auth/logout', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer refresh-token-888' }
+    })
+    expect(apiAuthRepo.getMemoryToken()).toBeNull()
+    expect(apiAuthRepo.getRefreshToken()).toBeNull()
+  })
+
+  it('ApiAuthRepository: should parse backend { error: "message" } format correctly', async () => {
+    const apiAuthRepo = new ApiAuthRepository()
+    const backendError = { data: { error: 'Incorrect email or password' }, statusCode: 401 }
+
+    vi.stubGlobal('$fetch', vi.fn().mockRejectedValue(backendError))
+    vi.stubGlobal('useRuntimeConfig', () => ({ public: { apiBase: 'http://localhost:8080' } }))
+
+    await expect(apiAuthRepo.login({ email: 'bad@example.com', password: 'bad' }))
+      .rejects.toThrow('Incorrect email or password')
+  })
 })
