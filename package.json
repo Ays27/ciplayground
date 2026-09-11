@@ -1,5 +1,1 @@
-{
-	"devDependencies": {
-		"golar": "^0.1.10"
-	}
-}
+{"dependencies":{"posthog-js":"^1.426.3"}}
